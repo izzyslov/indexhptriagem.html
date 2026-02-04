@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projeto S.O.S - Hospital Homeland RP</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-200">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const App = () => {
+            const [pacientes, setPacientes] = useState(() => {
+                const dadosLocais = localStorage.getItem('projeto_sos_homeland_v3');
+                return dadosLocais ? JSON.parse(dadosLocais) : [];
+            });
+
+            const [nome, setNome] = useState('');
+            const [idade, setIdade] = useState('');
+            const [foto, setFoto] = useState('');
+            const [assinatura, setAssinatura] = useState('');
+            const [relatorio, setRelatorio] = useState('');
+            const [prioridade, setPrioridade] = useState('verde');
+            const [editandoId, setEditandoId] = useState(null);
+
+            useEffect(() => {
+                localStorage.setItem('projeto_sos_homeland_v3', JSON.stringify(pacientes));
+            }, [pacientes]);
+
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    const agora = Date.now();
+                    setPacientes(prev => prev.filter(p => !p.removerEm || p.removerEm > agora));
+                }, 60000);
+                return () => clearInterval(interval);
+            }, []);
+
+            const handleFoto = (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onloadend = () => setFoto(reader.result);
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const adicionarPaciente = (e) => {
+                e.preventDefault();
+                const novo = {
+                    id: Date.now(),
+                    nome, idade, relatorio, prioridade, assinatura,
+                    foto: foto || 'https://via.placeholder.com/150?text=CIDADAO',
+                    horaEntrada: new Date().toLocaleTimeString('pt-BR'),
+                    removerEm: null
+                };
+                setPacientes([novo, ...pacientes]);
+                limparCampos();
+            };
+
+            const limparCampos = () => {
+                setNome(''); setIdade(''); setRelatorio(''); setFoto(''); setAssinatura(''); setPrioridade('verde');
+            };
+
+            const salvarEdicao = () => {
+                setPacientes(pacientes.map(p => p.id === editandoId ? { ...p, relatorio } : p));
+                setEditandoId(null);
+                setRelatorio('');
+            };
+
+            const darAlta = (id) => {
+                const umaHora = 3600000; 
+                setPacientes(pacientes.map(p => 
+                    p.id === id ? { ...p, removerEm: Date.now() + umaHora } : p
+                ));
+            };
+
+            const estilos = {
+                vermelho: 'border-l-8 border-red-600 shadow-[0_0_20px_rgba(220,38,38,0.15)] bg-red-950/10',
+                azul: 'border-l-8 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.15)] bg-blue-950/10',
+                verde: 'border-l-8 border-emerald-500 shadow-[0_0_20px_rgba(16,185,129,0.15)] bg-emerald-950/10'
+            };
+
+            return (
+                <div className="min-h-screen p-4 md:p-8 font-sans bg-slate-950">
+                    
+                    {/* HEADER COM NOME DO PROJETO */}
+                    <header className="max-w-6xl mx-auto mb-10 flex flex-col md:flex-row justify-between items-center bg-slate-900/80 border border-slate-800 p-6 rounded-3xl shadow-2xl relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-600 via-white to-red-600 opacity-50"></div>
+                        
+                        <div className="flex items-center gap-6">
+                            <div className="flex flex-col items-center">
+                                <span className="text-red-600 font-black text-4xl leading-none animate-pulse">✚</span>
+                                <span className="text-[10px] font-black text-white bg-red-600 px-1 mt-1 rounded">S.O.S</span>
+                            </div>
+                            <div className="h-14 w-[1px] bg-slate-700 hidden md:block"></div>
+                            <div>
+                                <h1 className="text-3xl font-black text-white tracking-tighter">
+                                    PROJETO <span className="text-red-600 italic">S.O.S</span>
+                                </h1>
+                                <p className="text-xs font-bold text-slate-400 uppercase tracking-[0.3em]">Hospital Homeland Roleplay</p>
+                            </div>
+                        </div>
+
+                        <div className="mt-6 md:mt-0 flex flex-col items-center md:items-end">
+                            <button onClick={() => window.location.reload()} className="text-[10px] font-black text-slate-500 hover:text-white transition-colors border border-slate-800 px-4 py-2 rounded-full uppercase tracking-widest mb-2">
+                                Terminar Sessão
+                            </button>
+                            <div className="text-emerald-500 font-mono text-[10px] flex items-center gap-2">
+                                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping"></span> SISTEMA_OPERACIONAL_ATIVO
+                            </div>
+                        </div>
+                    </header>
+
+                    <main className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        
+                        {/* FORMULÁRIO PROJETO S.O.S */}
+                        <section className="lg:col-span-1">
+                            <form onSubmit={adicionarPaciente} className="bg-slate-900 border border-slate-800 p-6 rounded-[2.5rem] space-y-5 shadow-2xl sticky top-8">
+                                <div className="flex items-center gap-2 text-white border-b border-slate-800 pb-4">
+                                    <div className="w-2 h-2 bg-red-600 rounded-full"></div>
+                                    <h2 className="font-black uppercase text-xs tracking-widest">Triagem de Emergência</h2>
+                                </div>
+                                
+                                <div className="space-y-4">
+                                    {/* Campo Foto */}
+                                    <div className="relative group overflow-hidden rounded-2xl border-2 border-slate-800 bg-slate-950 h-40 flex items-center justify-center transition-all hover:border-red-600/50">
+                                        {foto ? (
+                                            <img src={foto} className="w-full h-full object-cover" />
+                                        ) : (
+                                            <div className="text-center p-4">
+                                                <p className="text-[10px] font-black text-slate-600 uppercase mb-2">Capturar Face do Cidadão</p>
+                                                <span className="text-2xl opacity-20">📷</span>
+                                            </div>
+                                        )}
+                                        <input type="file" accept="image/*" onChange={handleFoto} className="absolute inset-0 opacity-0 cursor-pointer" />
+                                    </div>
+
+                                    <input type="text" value={nome} onChange={e => setNome(e.target.value)} placeholder="Nome do Cidadão" className="w-full px-5 py-4 bg-slate-950 border border-slate-800 rounded-2xl focus:border-red-600 outline-none text-white font-bold uppercase text-sm transition-all" required />
+                                    
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <input type="number" value={idade} onChange={e => setIdade(e.target.value)} placeholder="Idade" className="px-5 py-4 bg-slate-950 border border-slate-800 rounded-2xl text-white font-bold outline-none focus:border-red-600" required />
+                                        <select value={prioridade} onChange={e => setPrioridade(e.target.value)} className="px-2 py-4 bg-slate-950 border border-slate-800 rounded-2xl font-black text-[10px] uppercase text-white cursor-pointer outline-none focus:border-red-600">
+                                            <option value="verde" className="bg-slate-900">🟢 Estável</option>
+                                            <option value="azul" className="bg-slate-900">🔵 Observação</option>
+                                            <option value="vermelho" className="bg-slate-900">🔴 Emergência</option>
+                                        </select>
+                                    </div>
+
+                                    <textarea value={relatorio} onChange={e => setRelatorio(e.target.value)} placeholder="Descreva os ferimentos ou sintomas..." className="w-full px-5 py-4 bg-slate-950 border border-slate-800 rounded-2xl h-32 resize-none text-slate-300 text-sm italic outline-none focus:border-red-
+                                    
